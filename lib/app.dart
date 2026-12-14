@@ -7,6 +7,8 @@ import 'core/services/api_service.dart';
 import 'core/widgets/connectivity_overlay.dart';
 import 'data/providers/theme_provider.dart';
 import 'data/providers/order_provider.dart';
+import 'data/providers/parcel_provider.dart';
+import 'features/parcels/parcel_offer_sheet.dart';
 import 'features/orders/widgets/incoming_order_sheet.dart';
 
 class AquaGasRiderApp extends ConsumerWidget {
@@ -30,6 +32,21 @@ class AquaGasRiderApp extends ConsumerWidget {
           enableDrag: false,
           backgroundColor: Colors.transparent,
           builder: (_) => IncomingOrderSheet(order: next),
+        );
+      }
+    });
+
+    // Same for parcel (courier) offers.
+    ref.listen(parcelProvider.select((s) => s.incoming), (prev, next) {
+      if (next != null && prev == null) {
+        final ctx = navigatorKey.currentContext;
+        if (ctx == null) return;
+        showModalBottomSheet(
+          context: ctx,
+          isDismissible: false,
+          enableDrag: false,
+          backgroundColor: Colors.transparent,
+          builder: (_) => ParcelOfferSheet(parcel: next),
         );
       }
     });

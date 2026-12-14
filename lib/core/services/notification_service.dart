@@ -6,6 +6,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter/foundation.dart';
 import '../../data/providers/order_provider.dart';
+import '../../data/providers/parcel_provider.dart';
 import 'provider_container.dart';
 import 'api_service.dart';
 import '../constants/api_constants.dart';
@@ -291,11 +292,7 @@ class NotificationService {
         orderId: data['orderId'],
       );
       final orderId = data['orderId'];
-      if (orderId != null) {
-        appContainer
-            .read(orderProvider.notifier)
-            .showIncomingOrderById(orderId);
-      }
+      if (orderId != null) _raiseOffer(orderId);
     } else {
       showGeneralNotification(
         title: message.notification?.title ?? 'AquaGas',
@@ -308,7 +305,7 @@ class NotificationService {
     debugPrint('[Notifications] Opened: ${message.data}');
     final orderId = message.data['orderId'];
     if (message.data['type'] == 'new_order' && orderId != null) {
-      appContainer.read(orderProvider.notifier).showIncomingOrderById(orderId);
+      _raiseOffer(orderId);
     }
   }
 
@@ -317,8 +314,15 @@ class NotificationService {
     // (see showNewOrderNotification below).
     debugPrint('[Notifications] Tapped: ${response.payload}');
     final orderId = response.payload;
-    if (orderId != null && orderId.isNotEmpty) {
-      appContainer.read(orderProvider.notifier).showIncomingOrderById(orderId);
+    if (orderId != null && orderId.isNotEmpty) _raiseOffer(orderId);
+  }
+
+  /// Puts a job offer on screen. Parcel jobs carry ids like "P12"; orders are plain numbers.
+  void _raiseOffer(String id) {
+    if (id.startsWith('P')) {
+      appContainer.read(parcelProvider.notifier).showIncomingById(id);
+    } else {
+      appContainer.read(orderProvider.notifier).showIncomingOrderById(id);
     }
   }
 

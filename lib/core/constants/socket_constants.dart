@@ -16,6 +16,9 @@ class SocketConstants {
   static const String newOrder = 'newOrder';
   static const String orderCancelled = 'orderCancelled';
   static const String orderUpdated = 'orderUpdated';
+  static const String newParcel = 'newParcel';
+  static const String parcelCancelled = 'parcelCancelled';
+  static const String parcelUpdated = 'parcelUpdated';
   static const String paymentReceived = 'paymentReceived';
   static const String connected = 'connect';
   static const String disconnected = 'disconnect';
