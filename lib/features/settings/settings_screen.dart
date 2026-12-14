@@ -13,6 +13,7 @@ import '../../core/services/notification_watcher_service.dart';
 import '../../data/providers/auth_provider.dart';
 import '../../data/providers/theme_provider.dart';
 import '../../data/providers/order_provider.dart';
+import '../../data/providers/parcel_provider.dart';
 import '../../data/providers/earnings_provider.dart';
 import '../../data/providers/cash_provider.dart';
 import '../../data/providers/support_provider.dart';
@@ -108,6 +109,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     // the next rider to log in could briefly see the previous rider's
     // order details before the first fetch overwrote them.
     ref.read(orderProvider.notifier).reset();
+    ref.read(parcelProvider.notifier).reset();
     ref.read(earningsProvider.notifier).reset();
     ref.read(cashProvider.notifier).reset();
     ref.read(supportProvider.notifier).reset();

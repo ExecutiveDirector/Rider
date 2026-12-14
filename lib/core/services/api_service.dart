@@ -8,6 +8,7 @@ import 'location_service.dart';
 import 'provider_container.dart';
 import '../../data/providers/auth_provider.dart';
 import '../../data/providers/order_provider.dart';
+import '../../data/providers/parcel_provider.dart';
 import '../../data/providers/earnings_provider.dart';
 import '../../data/providers/cash_provider.dart';
 import '../../data/providers/support_provider.dart';
@@ -191,6 +192,7 @@ class _AuthInterceptor extends Interceptor {
     // re-fetching first — would still render stale data.
     appContainer.read(authProvider.notifier).state = const AuthState();
     appContainer.read(orderProvider.notifier).reset();
+    appContainer.read(parcelProvider.notifier).reset();
     appContainer.read(earningsProvider.notifier).reset();
     appContainer.read(cashProvider.notifier).reset();
     appContainer.read(supportProvider.notifier).reset();

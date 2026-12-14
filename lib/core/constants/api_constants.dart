@@ -25,6 +25,10 @@ class ApiConstants {
   static const String activeOrders = '/riders/orders/active';
   static const String completedOrders = '/riders/orders/completed';
   static const String ordersBase = '/riders/orders'; // + /:id[/verb]
+  // Parcel (courier) jobs — POST /riders/parcels/:parcelId/<verb>; ids look like "P12" in the app.
+  static const String parcelsActive = '/riders/parcels/active';
+  static const String parcelsCompleted = '/riders/parcels/completed';
+  static const String parcelsBase = '/riders/parcels'; // + /:parcelId[/verb]
   static const String pushTokenRegister = '/riders/push-token/register';
   static const String pushTest = '/riders/push-test';
   static const String pushTokenUnregister = '/riders/push-token/unregister';

@@ -25,12 +25,18 @@ class SocketService {
   final _orderCancelledController = StreamController<String>.broadcast();
   final _orderUpdatedController = StreamController<Map<String, dynamic>>.broadcast();
   final _paymentReceivedController = StreamController<Map<String, dynamic>>.broadcast();
+  final _newParcelController = StreamController<Map<String, dynamic>>.broadcast();
+  final _parcelCancelledController = StreamController<String>.broadcast();
+  final _parcelUpdatedController = StreamController<Map<String, dynamic>>.broadcast();
 
   Stream<SocketStatus> get onStatusChange => _statusController.stream;
   Stream<Map<String, dynamic>> get onNewOrder => _newOrderController.stream;
   Stream<String> get onOrderCancelled => _orderCancelledController.stream;
   Stream<Map<String, dynamic>> get onOrderUpdated => _orderUpdatedController.stream;
   Stream<Map<String, dynamic>> get onPaymentReceived => _paymentReceivedController.stream;
+  Stream<Map<String, dynamic>> get onNewParcel => _newParcelController.stream;
+  Stream<String> get onParcelCancelled => _parcelCancelledController.stream;
+  Stream<Map<String, dynamic>> get onParcelUpdated => _parcelUpdatedController.stream;
 
   void init({required String token, required int driverId}) {
     _authToken = token;
@@ -173,6 +179,22 @@ class SocketService {
       _orderUpdatedController.add(_toMap(data));
     });
 
+    _socket!.on(SocketConstants.newParcel, (data) {
+      debugPrint('[Socket] New parcel: $data');
+      _newParcelController.add(_toMap(data));
+    });
+
+    _socket!.on(SocketConstants.parcelCancelled, (data) {
+      debugPrint('[Socket] Parcel cancelled: $data');
+      final map = _toMap(data);
+      _parcelCancelledController.add(map['id']?.toString() ?? 'P${map['parcelId'] ?? map['parcel_id'] ?? ''}');
+    });
+
+    _socket!.on(SocketConstants.parcelUpdated, (data) {
+      debugPrint('[Socket] Parcel updated: $data');
+      _parcelUpdatedController.add(_toMap(data));
+    });
+
     _socket!.on(SocketConstants.paymentReceived, (data) {
       debugPrint('[Socket] Payment received: $data');
       _paymentReceivedController.add(_toMap(data));
@@ -205,5 +227,8 @@ class SocketService {
     _orderCancelledController.close();
     _orderUpdatedController.close();
     _paymentReceivedController.close();
+    _newParcelController.close();
+    _parcelCancelledController.close();
+    _parcelUpdatedController.close();
   }
 }

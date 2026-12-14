@@ -13,6 +13,8 @@ import '../../core/services/socket_service.dart';
 import '../../core/services/location_service.dart';
 import '../../data/providers/auth_provider.dart';
 import '../../data/providers/order_provider.dart';
+import '../../data/providers/parcel_provider.dart';
+import '../parcels/parcel_jobs_section.dart';
 import '../../data/providers/earnings_provider.dart';
 import '../../data/models/order_model.dart';
 import '../../core/services/shift_service.dart';
@@ -43,6 +45,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         ref.read(authProvider.notifier).loadProfile();
       }
       ref.read(orderProvider.notifier).fetchActiveOrders();
+      ref.read(parcelProvider.notifier).fetchActive();
       _raisePendingOffer();
       ref.read(earningsProvider.notifier).fetchSummary();
       // Resumed mid-shift (app restarted while online): keep the timer honest.
@@ -51,14 +54,21 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       }
     });
     _refreshTimer = Timer.periodic(const Duration(seconds: 15), (_) {
-      if (mounted) ref.read(orderProvider.notifier).fetchActiveOrders();
+      if (mounted) {
+        ref.read(orderProvider.notifier).fetchActiveOrders();
+        ref.read(parcelProvider.notifier).fetchActive();
+      }
     });
   }
 
   void _raisePendingOffer() {
     final id = NotificationService.instance.takePendingOffer();
     if (id != null) {
-      ref.read(orderProvider.notifier).showIncomingOrderById(id);
+      if (id.startsWith('P')) {
+        ref.read(parcelProvider.notifier).showIncomingById(id);
+      } else {
+        ref.read(orderProvider.notifier).showIncomingOrderById(id);
+      }
     }
   }
 
@@ -68,6 +78,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed && mounted) {
       ref.read(orderProvider.notifier).fetchActiveOrders();
+      ref.read(parcelProvider.notifier).fetchActive();
       _raisePendingOffer();
     }
   }
@@ -150,7 +161,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     ref.listen<int>(orderProvider.select((s) => s.activeOrders.length),
         (prev, next) {
       final online = ref.read(authProvider).driver?.isOnline ?? false;
-      if (!online && next == 0) LocationService.instance.stopTracking();
+      final parcelsBusy = ref.read(parcelProvider).active.isNotEmpty;
+      if (!online && next == 0 && !parcelsBusy) LocationService.instance.stopTracking();
+    });
+    ref.listen<int>(parcelProvider.select((s) => s.active.length), (prev, next) {
+      final online = ref.read(authProvider).driver?.isOnline ?? false;
+      final ordersBusy = ref.read(orderProvider).activeOrders.isNotEmpty;
+      if (!online && next == 0 && !ordersBusy) LocationService.instance.stopTracking();
     });
 
     // NOTE: the incoming-order sheet listener now lives in app.dart at the
@@ -164,6 +181,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         onRefresh: () async {
           await ref.read(authProvider.notifier).loadProfile();
           await ref.read(orderProvider.notifier).fetchActiveOrders();
+          await ref.read(parcelProvider.notifier).fetchActive();
           await ref.read(earningsProvider.notifier).fetchSummary();
         },
         child: CustomScrollView(
@@ -395,6 +413,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                         ),
                       );
                     }),
+                  const ParcelJobsSection(),
                   const SizedBox(height: 24),
                   const Text(
                     'Today',
