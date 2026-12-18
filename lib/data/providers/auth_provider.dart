@@ -4,6 +4,7 @@ import '../models/driver_model.dart';
 import '../repositories/auth_repository.dart';
 import '../../core/services/api_service.dart';
 import '../../core/services/location_service.dart';
+import '../../core/services/storage_service.dart';
 import 'presence_provider.dart';
 
 final authRepositoryProvider = Provider((_) => AuthRepository());
@@ -49,8 +50,15 @@ class AuthNotifier extends StateNotifier<AuthState> {
   Future<void> logout() async {
     // Stop streaming this rider's location before the session goes away.
     LocationService.instance.stopTracking();
-    await PresenceService.push('offline'); // before the token is cleared
-    await _repo.logout();
+    // Logging out must never depend on the network: a sleeping or slow server used to freeze this
+    // screen for up to a minute. Each server call gets a few seconds, then we clear the session anyway.
+    try {
+      await PresenceService.push('offline').timeout(const Duration(seconds: 3)); // needs the token
+    } catch (_) {}
+    try {
+      await _repo.logout().timeout(const Duration(seconds: 5));
+    } catch (_) {}
+    await StorageService.instance.clearAll(); // no-op if the repo already cleared it
     state = const AuthState();
   }
 
