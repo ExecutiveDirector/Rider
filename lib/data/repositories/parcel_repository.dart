@@ -1,4 +1,5 @@
 // lib/data/repositories/parcel_repository.dart
+import 'package:dio/dio.dart';
 import '../../core/constants/api_constants.dart';
 import '../../core/services/api_service.dart';
 import '../models/parcel_job.dart';
@@ -45,11 +46,17 @@ class ParcelRepository {
       _one((await _api.post(_path(bare(id), 'progress'), data: {'step': step})).data);
 
   /// [cashCollected] is required when the sender pays cash at pickup.
-  Future<ParcelJob> pickup(String id, {double? cashCollected}) async => _one((await _api.post(
-        _path(bare(id), 'pickup'),
-        data: {if (cashCollected != null) 'cash_collected': cashCollected},
-      ))
-          .data);
+  /// [photoPath] is an optional photo of the parcel taken at pickup (sent as multipart).
+  Future<ParcelJob> pickup(String id, {double? cashCollected, String? photoPath}) async {
+    final fields = <String, dynamic>{if (cashCollected != null) 'cash_collected': cashCollected};
+    final dynamic body = photoPath == null
+        ? fields
+        : FormData.fromMap({
+            ...fields,
+            'proof_photo': await MultipartFile.fromFile(photoPath, filename: 'parcel_pickup_${bare(id)}.jpg'),
+          });
+    return _one((await _api.post(_path(bare(id), 'pickup'), data: body)).data);
+  }
 
   /// [code] is the receiver's 4-digit code. [cashCollected] is required when the receiver pays.
   Future<ParcelJob> deliver(
@@ -59,15 +66,23 @@ class ParcelRepository {
     String? note,
     double? lat,
     double? lng,
-  }) async =>
-      _one((await _api.post(_path(bare(id), 'deliver'), data: {
-        'code': code,
-        if (cashCollected != null) 'cash_collected': cashCollected,
-        if (note != null && note.isNotEmpty) 'note': note,
-        if (lat != null) 'latitude': lat,
-        if (lng != null) 'longitude': lng,
-      }))
-          .data);
+    String? photoPath, // optional photo of the parcel at hand-over
+  }) async {
+    final fields = <String, dynamic>{
+      'code': code,
+      if (cashCollected != null) 'cash_collected': cashCollected,
+      if (note != null && note.isNotEmpty) 'note': note,
+      if (lat != null) 'latitude': lat,
+      if (lng != null) 'longitude': lng,
+    };
+    final dynamic body = photoPath == null
+        ? fields
+        : FormData.fromMap({
+            ...fields,
+            'proof_photo': await MultipartFile.fromFile(photoPath, filename: 'parcel_delivery_${bare(id)}.jpg'),
+          });
+    return _one((await _api.post(_path(bare(id), 'deliver'), data: body)).data);
+  }
 
   Future<void> fail(String id, {required String reasonCode, String? note}) =>
       _api.post(_path(bare(id), 'fail'), data: {

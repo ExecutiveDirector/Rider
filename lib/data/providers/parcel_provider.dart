@@ -203,9 +203,9 @@ class ParcelNotifier extends StateNotifier<ParcelState> {
     }
   }
 
-  Future<String?> confirmPickup(String id, {double? cashCollected}) async {
+  Future<String?> confirmPickup(String id, {double? cashCollected, String? photoPath}) async {
     try {
-      _replace(await _repo.pickup(id, cashCollected: cashCollected));
+      _replace(await _repo.pickup(id, cashCollected: cashCollected, photoPath: photoPath));
       return null;
     } catch (e) {
       return dioErrorMessage(e);
@@ -213,9 +213,9 @@ class ParcelNotifier extends StateNotifier<ParcelState> {
   }
 
   Future<String?> deliver(String id,
-      {required String code, double? cashCollected, String? note, double? lat, double? lng}) async {
+      {required String code, double? cashCollected, String? note, double? lat, double? lng, String? photoPath}) async {
     try {
-      await _repo.deliver(id, code: code, cashCollected: cashCollected, note: note, lat: lat, lng: lng);
+      await _repo.deliver(id, code: code, cashCollected: cashCollected, note: note, lat: lat, lng: lng, photoPath: photoPath);
       state = state.copyWith(active: state.active.where((p) => p.id != id).toList());
       return null;
     } catch (e) {

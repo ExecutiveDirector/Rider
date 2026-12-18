@@ -5,7 +5,9 @@
 //   in_transit: start trip -> arrived -> hand over with the receiver's 4-digit code
 //               (collect cash if the receiver pays)
 // plus "can't do this job" (before pickup) and "couldn't deliver" (after pickup).
+import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/constants/app_colors.dart';
@@ -94,7 +96,9 @@ class _ParcelJobScreenState extends ConsumerState<ParcelJobScreen> {
       cash = await _confirmCash(j.amountDue, 'the sender');
       if (cash == null) return;
     }
-    final ok = await _run(() => _n.confirmPickup(j.id, cashCollected: cash));
+    // Optional proof: a photo of the parcel as collected (protects the rider and the sender).
+    final photo = await _askForPhoto('Photo of the parcel', 'Take a quick photo of the parcel before you leave. You can skip this.');
+    final ok = await _run(() => _n.confirmPickup(j.id, cashCollected: cash, photoPath: photo));
     if (ok) _toast('Pickup confirmed. Head to the drop-off.');
   }
 
@@ -111,6 +115,7 @@ class _ParcelJobScreenState extends ConsumerState<ParcelJobScreen> {
           j.id,
           code: res.code,
           cashCollected: res.cash,
+          photoPath: res.photoPath,
           lat: pos?.latitude,
           lng: pos?.longitude,
         ));
@@ -118,6 +123,37 @@ class _ParcelJobScreenState extends ConsumerState<ParcelJobScreen> {
       _toast('Delivery complete. Nice work!');
       Navigator.of(context).pop();
     }
+  }
+
+  /// Opens the camera; returns the file path or null (skipped / camera unavailable).
+  Future<String?> _takePhoto() async {
+    try {
+      final picked = await ImagePicker().pickImage(
+        source: ImageSource.camera,
+        preferredCameraDevice: CameraDevice.rear,
+        maxWidth: 1280,
+        imageQuality: 70,
+      );
+      return picked?.path;
+    } catch (_) {
+      _toast('Could not open the camera. Check the camera permission.', error: true);
+      return null;
+    }
+  }
+
+  Future<String?> _askForPhoto(String title, String body) async {
+    final take = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(title),
+        content: Text(body),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Skip')),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Take photo')),
+        ],
+      ),
+    );
+    return take == true ? _takePhoto() : null;
   }
 
   Future<double?> _confirmCash(double due, String from) async {
@@ -362,7 +398,8 @@ class _ParcelJobScreenState extends ConsumerState<ParcelJobScreen> {
 class _HandOverResult {
   final String code;
   final double? cash;
-  const _HandOverResult(this.code, this.cash);
+  final String? photoPath;
+  const _HandOverResult(this.code, this.cash, [this.photoPath]);
 }
 
 /// Receiver's 4-digit code (+ cash confirmation when the receiver pays).
@@ -377,6 +414,19 @@ class _HandOverSheet extends StatefulWidget {
 class _HandOverSheetState extends State<_HandOverSheet> {
   final _code = TextEditingController();
   bool _cashOk = false;
+  String? _photoPath;
+
+  Future<void> _snap() async {
+    try {
+      final picked = await ImagePicker().pickImage(
+        source: ImageSource.camera,
+        preferredCameraDevice: CameraDevice.rear,
+        maxWidth: 1280,
+        imageQuality: 70,
+      );
+      if (picked != null && mounted) setState(() => _photoPath = picked.path);
+    } catch (_) {}
+  }
 
   @override
   void dispose() {
@@ -424,9 +474,23 @@ class _HandOverSheetState extends State<_HandOverSheet> {
                     style: const TextStyle(fontWeight: FontWeight.w700)),
                 controlAffinity: ListTileControlAffinity.leading,
               ),
+            const SizedBox(height: 6),
+            OutlinedButton.icon(
+              onPressed: _snap,
+              icon: Icon(_photoPath == null ? Icons.photo_camera_outlined : Icons.check_circle, size: 18),
+              label: Text(_photoPath == null ? 'Add a photo of the parcel (optional)' : 'Photo added - tap to retake'),
+            ),
+            if (_photoPath != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(10),
+                  child: Image.file(File(_photoPath!), height: 90, width: double.infinity, fit: BoxFit.cover),
+                ),
+              ),
             const SizedBox(height: 10),
             FilledButton(
-              onPressed: ready ? () => Navigator.pop(context, _HandOverResult(_code.text, needCash ? widget.job.amountDue : null)) : null,
+              onPressed: ready ? () => Navigator.pop(context, _HandOverResult(_code.text, needCash ? widget.job.amountDue : null, _photoPath)) : null,
               style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52), backgroundColor: AppColors.primary),
               child: const Text('Complete delivery', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
             ),
