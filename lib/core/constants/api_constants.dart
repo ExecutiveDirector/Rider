@@ -48,6 +48,9 @@ class ApiConstants {
   static const String payouts = '/riders/payouts';
   static const String payoutRequest = '/riders/payouts/request';
 
+  // Presence: PUT { status: available | on_break | offline }
+  static const String riderStatus = '/riders/me/status';
+
   // Profile
   static const String profile = '/riders/profile';
   static const String updateProfile = '/riders/profile';

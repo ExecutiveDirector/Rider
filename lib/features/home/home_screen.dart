@@ -12,6 +12,7 @@ import '../../core/config/routes.dart';
 import '../../core/services/socket_service.dart';
 import '../../core/services/location_service.dart';
 import '../../data/providers/auth_provider.dart';
+import '../../data/providers/presence_provider.dart';
 import '../../data/providers/order_provider.dart';
 import '../../data/providers/parcel_provider.dart';
 import '../parcels/parcel_jobs_section.dart';
@@ -20,6 +21,7 @@ import '../../data/models/order_model.dart';
 import '../../core/services/shift_service.dart';
 import '../../core/services/notification_service.dart';
 import 'widgets/goal_card.dart';
+import 'widgets/document_expiry_banner.dart';
 import 'widgets/quest_card.dart';
 import 'demand_map_screen.dart';
 
@@ -119,6 +121,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       }
 
       ref.read(authProvider.notifier).toggleOnlineStatus();
+      ref.read(onBreakProvider.notifier).state = false;
+      PresenceService.push('offline');
       ShiftService.instance.markOffline();
       SocketService.instance.disconnect();
       // Keep sharing location while a delivery is still in progress; the
@@ -141,6 +145,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     }
 
     ref.read(authProvider.notifier).toggleOnlineStatus();
+    ref.read(onBreakProvider.notifier).state = false;
+    PresenceService.push('available');
     ShiftService.instance.markOnline();
     SocketService.instance.connect();
     SocketService.instance.registerDriver(driver.id);
@@ -155,6 +161,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     final orderState = ref.watch(orderProvider);
     final driver = auth.driver;
     final isOnline = driver?.isOnline ?? false;
+    final onBreak = ref.watch(onBreakProvider);
 
     // Offline riders still finish what they started: once the last active
     // order is done, stop sharing location.
@@ -273,15 +280,44 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                               ),
                                         const SizedBox(height: 3),
                                         Text(
-                                          isOnline
-                                              ? "You're online and visible to dispatch"
-                                              : "You're offline",
+                                          !isOnline
+                                              ? "You're offline"
+                                              : onBreak
+                                                  ? "On a break - no new offers"
+                                                  : "You're online and visible to dispatch",
                                           overflow: TextOverflow.ellipsis,
                                           style: TextStyle(
                                             color: Colors.white.withOpacity(0.8),
                                             fontSize: 12.5,
                                           ),
                                         ),
+                                        if (isOnline)
+                                          Padding(
+                                            padding: const EdgeInsets.only(top: 8),
+                                            child: GestureDetector(
+                                              onTap: () {
+                                                final next = !onBreak;
+                                                ref.read(onBreakProvider.notifier).state = next;
+                                                PresenceService.push(next ? 'on_break' : 'available');
+                                              },
+                                              child: Container(
+                                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                                                decoration: BoxDecoration(
+                                                  color: Colors.white.withOpacity(0.16),
+                                                  borderRadius: BorderRadius.circular(16),
+                                                  border: Border.all(color: Colors.white.withOpacity(0.35)),
+                                                ),
+                                                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                                                  Icon(onBreak ? Icons.play_arrow_rounded : Icons.free_breakfast_outlined,
+                                                      size: 14, color: Colors.white),
+                                                  const SizedBox(width: 5),
+                                                  Text(onBreak ? 'Resume' : 'Take a break',
+                                                      style: const TextStyle(
+                                                          color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700)),
+                                                ]),
+                                              ),
+                                            ),
+                                          ),
                                       ],
                                     ),
                                   ),
@@ -413,6 +449,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                         ),
                       );
                     }),
+                  const DocumentExpiryBanner(),
                   const ParcelJobsSection(),
                   const SizedBox(height: 24),
                   const Text(

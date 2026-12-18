@@ -10,6 +10,8 @@ import '../../features/orders/order_details_screen.dart';
 import '../../features/orders/completed_orders_screen.dart';
 import '../../features/orders/proof_of_delivery_screen.dart';
 import '../../features/parcels/parcel_job_screen.dart';
+import '../../features/stock/stock_check_screen.dart';
+import '../../features/settings/keep_alive_guide_screen.dart';
 import '../../features/tracking/live_tracking_screen.dart';
 import '../../features/earnings/earnings_screen.dart';
 import '../../features/earnings/cash_payouts_screen.dart';
@@ -37,6 +39,8 @@ class AppRoutes {
   static const String proofOfDelivery = '/orders/proof';
   static const String liveTracking = '/tracking/live';
   static const String parcelJob = '/parcels/job';
+  static const String stockCheck = '/stock-check';
+  static const String keepAlive = '/settings/keep-alive';
   static const String earnings = '/earnings';
   static const String cashPayouts = '/earnings/cash';
   static const String profile = '/profile';
@@ -83,6 +87,10 @@ class AppRoutes {
         return MaterialPageRoute<bool>(
           builder: (_) => ProofOfDeliveryScreen(orderId: orderId),
         );
+      case stockCheck:
+        return MaterialPageRoute(builder: (_) => const StockCheckScreen());
+      case keepAlive:
+        return MaterialPageRoute(builder: (_) => const KeepAliveGuideScreen());
       case parcelJob:
         final parcelId = settings.arguments as String;
         return MaterialPageRoute(

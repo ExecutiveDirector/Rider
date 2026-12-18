@@ -18,6 +18,7 @@ import '../../data/providers/earnings_provider.dart';
 import '../../data/providers/cash_provider.dart';
 import '../../data/providers/support_provider.dart';
 import '../support/support_screen.dart';
+import 'parcel_preference_tile.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
@@ -144,6 +145,22 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             subtitle: 'Update your account password',
             onTap: () =>
                 Navigator.pushNamed(context, AppRoutes.changePassword),
+          ),
+          const Divider(),
+
+          _sectionTitle('Work'),
+          const ParcelPreferenceTile(),
+          _tile(
+            icon: Icons.inventory_2_outlined,
+            title: 'Gas stock check',
+            subtitle: 'Record cylinders loaded and returned',
+            onTap: () => Navigator.pushNamed(context, AppRoutes.stockCheck),
+          ),
+          _tile(
+            icon: Icons.battery_charging_full_outlined,
+            title: 'Keep the app running',
+            subtitle: 'Stop your phone from missing job offers',
+            onTap: () => Navigator.pushNamed(context, AppRoutes.keepAlive),
           ),
           const Divider(),
 
