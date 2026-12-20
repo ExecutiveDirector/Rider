@@ -208,7 +208,7 @@ class ProfileScreen extends ConsumerWidget {
                       ),
                       _tile(
                         Icons.history,
-                        "Completed Orders",
+                        "Delivery history (orders and parcels)",
                         () => Navigator.pushNamed(
                           context,
                           AppRoutes.completedOrders,

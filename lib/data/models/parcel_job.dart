@@ -50,6 +50,7 @@ class ParcelJob {
 
   final DateTime? offerExpiresAt;
   final DateTime? createdAt;
+  final DateTime? deliveredAt;
 
   const ParcelJob({
     required this.id,
@@ -82,6 +83,7 @@ class ParcelJob {
     this.cashCollectAt,
     this.offerExpiresAt,
     this.createdAt,
+    this.deliveredAt,
   });
 
   bool get isOffer => status == 'pending';
@@ -138,6 +140,7 @@ class ParcelJob {
       cashCollectAt: j['cash_collect_at']?.toString(),
       offerExpiresAt: j['offer_expires_at'] == null ? null : DateTime.tryParse(j['offer_expires_at'].toString())?.toLocal(),
       createdAt: j['created_at'] == null ? null : DateTime.tryParse(j['created_at'].toString())?.toLocal(),
+      deliveredAt: j['delivered_at'] == null ? null : DateTime.tryParse(j['delivered_at'].toString())?.toLocal(),
     );
   }
 }
