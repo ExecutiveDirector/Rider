@@ -7,17 +7,45 @@ import '../../core/widgets/empty_state.dart';
 import '../../core/config/routes.dart';
 import '../../data/providers/order_provider.dart';
 import '../../data/models/order_model.dart';
+import '../parcels/parcel_history_tab.dart';
 
-class CompletedOrdersScreen extends ConsumerStatefulWidget {
+class CompletedOrdersScreen extends StatelessWidget {
   const CompletedOrdersScreen({super.key});
 
   @override
-  ConsumerState<CompletedOrdersScreen> createState() =>
-      _CompletedOrdersScreenState();
+  Widget build(BuildContext context) {
+    return DefaultTabController(
+      length: 2,
+      child: Scaffold(
+        backgroundColor: AppColors.background,
+        appBar: AppBar(
+          title: const Text('Delivery history'),
+          centerTitle: true,
+          bottom: const TabBar(
+            indicatorWeight: 3,
+            tabs: [
+              Tab(icon: Icon(Icons.local_gas_station_outlined, size: 20), text: 'Gas orders'),
+              Tab(icon: Icon(Icons.inventory_2_outlined, size: 20), text: 'Parcels'),
+            ],
+          ),
+        ),
+        body: const TabBarView(children: [_OrdersTab(), ParcelHistoryTab()]),
+      ),
+    );
+  }
 }
 
-class _CompletedOrdersScreenState
-    extends ConsumerState<CompletedOrdersScreen> {
+class _OrdersTab extends ConsumerStatefulWidget {
+  const _OrdersTab();
+
+  @override
+  ConsumerState<_OrdersTab> createState() => _OrdersTabState();
+}
+
+class _OrdersTabState extends ConsumerState<_OrdersTab> with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
   final _scrollController = ScrollController();
   int _page = 1;
   bool _hasMore = true;
@@ -64,16 +92,13 @@ class _CompletedOrdersScreenState
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final state = ref.watch(orderProvider);
     final orders = state.completedOrders;
 
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
-        title: const Text('Completed Orders'),
-        centerTitle: true,
-      ),
-      body: state.isLoading && orders.isEmpty
+    return ColoredBox(
+      color: AppColors.background,
+      child: state.isLoading && orders.isEmpty
           ? const Center(child: CircularProgressIndicator())
           : orders.isEmpty
               ? const AppEmptyState(
