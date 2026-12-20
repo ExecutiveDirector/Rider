@@ -21,6 +21,8 @@ import '../../data/models/order_model.dart';
 import '../../core/services/shift_service.dart';
 import '../../core/services/notification_service.dart';
 import 'widgets/goal_card.dart';
+import 'widgets/shift_hero.dart';
+import 'widgets/home_quick_tiles.dart';
 import 'widgets/document_expiry_banner.dart';
 import 'widgets/quest_card.dart';
 import 'demand_map_screen.dart';
@@ -181,7 +183,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     // root of the widget tree, so it fires regardless of which screen is
     // currently showing (was previously scoped to this screen only).
 
-    return Scaffold(
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light, // white status-bar icons over the dark hero
+      child: Scaffold(
       backgroundColor: AppColors.background,
       body: RefreshIndicator(
         color: AppColors.primary,
@@ -193,193 +197,33 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         },
         child: CustomScrollView(
           slivers: [
-            SliverAppBar(
-              expandedHeight: 176,
-              pinned: true,
-              backgroundColor: AppColors.primaryDark,
-              systemOverlayStyle: SystemUiOverlayStyle.light,
-              flexibleSpace: FlexibleSpaceBar(
-                background: Container(
-                  decoration: const BoxDecoration(gradient: AppColors.heroGradient),
-                  child: Stack(
-                    children: [
-                      Positioned(
-                        top: -40,
-                        right: -30,
-                        child: Container(
-                          width: 140,
-                          height: 140,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            gradient: RadialGradient(
-                              colors: [
-                                AppColors.accentMint.withOpacity(0.28),
-                                AppColors.accentMint.withOpacity(0),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                      SafeArea(
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        // Show skeleton shimmer while profile loads
-                                        auth.isLoading || driver == null
-                                            ? _NameShimmer()
-                                            : Row(
-                                                children: [
-                                                  Flexible(
-                                                    child: Text(
-                                                      'Hi, ${driver.name.split(' ').first} 👋',
-                                                      overflow: TextOverflow.ellipsis,
-                                                      style: const TextStyle(
-                                                        color: Colors.white,
-                                                        fontSize: 20,
-                                                        fontWeight: FontWeight.w700,
-                                                      ),
-                                                    ),
-                                                  ),
-                                                  if (driver.rating > 0) ...[
-                                                    const SizedBox(width: 8),
-                                                    Container(
-                                                      padding: const EdgeInsets.symmetric(
-                                                          horizontal: 7, vertical: 3),
-                                                      decoration: BoxDecoration(
-                                                        color: Colors.white.withOpacity(0.18),
-                                                        borderRadius: BorderRadius.circular(20),
-                                                      ),
-                                                      child: Row(
-                                                        mainAxisSize: MainAxisSize.min,
-                                                        children: [
-                                                          const Icon(Icons.star_rounded,
-                                                              color: Color(0xFFFBBF24), size: 13),
-                                                          const SizedBox(width: 2),
-                                                          Text(
-                                                            driver.rating.toStringAsFixed(1),
-                                                            style: const TextStyle(
-                                                              color: Colors.white,
-                                                              fontSize: 11.5,
-                                                              fontWeight: FontWeight.w700,
-                                                            ),
-                                                          ),
-                                                        ],
-                                                      ),
-                                                    ),
-                                                  ],
-                                                ],
-                                              ),
-                                        const SizedBox(height: 3),
-                                        Text(
-                                          !isOnline
-                                              ? "You're offline"
-                                              : onBreak
-                                                  ? "On a break - no new offers"
-                                                  : "You're online and visible to dispatch",
-                                          overflow: TextOverflow.ellipsis,
-                                          style: TextStyle(
-                                            color: Colors.white.withOpacity(0.8),
-                                            fontSize: 12.5,
-                                          ),
-                                        ),
-                                        if (isOnline)
-                                          Padding(
-                                            padding: const EdgeInsets.only(top: 8),
-                                            child: GestureDetector(
-                                              onTap: () {
-                                                final next = !onBreak;
-                                                ref.read(onBreakProvider.notifier).state = next;
-                                                PresenceService.push(next ? 'on_break' : 'available');
-                                              },
-                                              child: Container(
-                                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-                                                decoration: BoxDecoration(
-                                                  color: Colors.white.withOpacity(0.16),
-                                                  borderRadius: BorderRadius.circular(16),
-                                                  border: Border.all(color: Colors.white.withOpacity(0.35)),
-                                                ),
-                                                child: Row(mainAxisSize: MainAxisSize.min, children: [
-                                                  Icon(onBreak ? Icons.play_arrow_rounded : Icons.free_breakfast_outlined,
-                                                      size: 14, color: Colors.white),
-                                                  const SizedBox(width: 5),
-                                                  Text(onBreak ? 'Resume' : 'Take a break',
-                                                      style: const TextStyle(
-                                                          color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700)),
-                                                ]),
-                                              ),
-                                            ),
-                                          ),
-                                      ],
-                                    ),
-                                  ),
-                                  const SizedBox(width: 12),
-                                  GestureDetector(
-                                    onTap: _onToggleOnline,
-                                    child: AnimatedContainer(
-                                      duration: const Duration(milliseconds: 300),
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 14,
-                                        vertical: 9,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        gradient: isOnline ? AppColors.brightGradient : null,
-                                        color: isOnline ? null : Colors.white.withOpacity(0.14),
-                                        borderRadius: BorderRadius.circular(24),
-                                        border: isOnline
-                                            ? null
-                                            : Border.all(color: Colors.white.withOpacity(0.3)),
-                                      ),
-                                      child: Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          if (isOnline)
-                                            const PulseDot(color: Colors.white, size: 7)
-                                          else
-                                            Container(
-                                              width: 7,
-                                              height: 7,
-                                              decoration: const BoxDecoration(
-                                                color: Colors.white70,
-                                                shape: BoxShape.circle,
-                                              ),
-                                            ),
-                                          const SizedBox(width: 8),
-                                          Text(
-                                            isOnline ? 'Online' : 'Offline',
-                                            style: const TextStyle(
-                                              color: Colors.white,
-                                              fontWeight: FontWeight.w700,
-                                              fontSize: 13.5,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+            SliverToBoxAdapter(
+              child: ShiftHero(
+                name: driver?.name ?? '',
+                rating: driver?.rating ?? 0,
+                loading: auth.isLoading || driver == null,
+                isOnline: isOnline,
+                onBreak: onBreak,
+                onlineSince: ShiftService.instance.onlineSince,
+                todayEarnings: ref.watch(earningsProvider).summary?.today ?? 0,
+                todayTrips: ref.watch(earningsProvider).summary?.totalDeliveriesToday ?? 0,
+                dailyGoal: ShiftService.instance.dailyGoal,
+                onToggleOnline: _onToggleOnline,
+                onToggleBreak: () {
+                  final next = !onBreak;
+                  ref.read(onBreakProvider.notifier).state = next;
+                  PresenceService.push(next ? 'on_break' : 'available');
+                },
+                onEarnings: () => Navigator.pushNamed(context, AppRoutes.earnings),
+                onNotifications: () => Navigator.pushNamed(context, AppRoutes.notifications),
               ),
             ),
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
               sliver: SliverList(
                 delegate: SliverChildListDelegate([
+                  const HomeQuickTiles(),
+                  const SizedBox(height: 22),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
@@ -451,41 +295,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                     }),
                   const DocumentExpiryBanner(),
                   const ParcelJobsSection(),
-                  const SizedBox(height: 24),
-                  const Text(
-                    'Today',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.textPrimary,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  _StatsRow(),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 20),
                   const GoalCard(),
                   const QuestCard(),
-                  const SizedBox(height: 4),
-                  Card(
-                    margin: EdgeInsets.zero,
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      side: BorderSide(color: AppColors.textHint.withOpacity(0.25)),
-                    ),
-                    child: ListTile(
-                      leading: const Icon(Icons.local_fire_department_outlined,
-                          color: AppColors.primary),
-                      title: const Text('Busy areas'),
-                      subtitle: const Text('See where orders are waiting'),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                            builder: (_) => const DemandMapScreen()),
-                      ),
-                    ),
-                  ),
                 ]),
               ),
             ),
@@ -526,6 +338,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
               label: 'Profile'),
         ],
       ),
+    ),
     );
   }
 }
