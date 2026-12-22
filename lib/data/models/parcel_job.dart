@@ -5,6 +5,41 @@
 // never part of this payload: the rider has to ask the receiver for it.
 import '../../core/utils/json_utils.dart';
 
+class ErrandItem {
+  final String name;
+  final int qty;
+  final String note;
+  const ErrandItem({required this.name, this.qty = 1, this.note = ''});
+
+  String get label => '$qty x $name${note.isEmpty ? '' : ' ($note)'}';
+}
+
+/// "Shop for me": the rider buys the items with their own money, up to [budget],
+/// and is paid back after delivery.
+class ErrandInfo {
+  final String? store; // null = the rider picks the shop
+  final List<ErrandItem> items;
+  final double budget;
+  final double? itemCost;
+
+  const ErrandInfo({this.store, required this.items, required this.budget, this.itemCost});
+
+  factory ErrandInfo.fromJson(Map<String, dynamic> j) => ErrandInfo(
+        store: j['store']?.toString(),
+        items: [
+          for (final e in (j['items'] as List? ?? const []))
+            if (e is Map)
+              ErrandItem(
+                name: (e['name'] ?? '').toString(),
+                qty: asIntOr(e['qty'] ?? 1),
+                note: (e['note'] ?? '').toString(),
+              ),
+        ],
+        budget: asDoubleOr(j['budget']),
+        itemCost: asDouble(j['item_cost']),
+      );
+}
+
 class ParcelJob {
   /// App-wide id, e.g. "P12" (the "P" keeps it apart from order ids).
   final String id;
@@ -52,6 +87,9 @@ class ParcelJob {
   final DateTime? createdAt;
   final DateTime? deliveredAt;
 
+  /// Set only for "Shop for me" jobs.
+  final ErrandInfo? errand;
+
   const ParcelJob({
     required this.id,
     required this.parcelId,
@@ -84,7 +122,10 @@ class ParcelJob {
     this.offerExpiresAt,
     this.createdAt,
     this.deliveredAt,
+    this.errand,
   });
+
+  bool get isErrand => errand != null;
 
   bool get isOffer => status == 'pending';
   bool get isAccepted => status == 'accepted';
@@ -140,6 +181,9 @@ class ParcelJob {
       cashCollectAt: j['cash_collect_at']?.toString(),
       offerExpiresAt: j['offer_expires_at'] == null ? null : DateTime.tryParse(j['offer_expires_at'].toString())?.toLocal(),
       createdAt: j['created_at'] == null ? null : DateTime.tryParse(j['created_at'].toString())?.toLocal(),
+      errand: j['job_kind'] == 'errand' && j['errand'] is Map
+          ? ErrandInfo.fromJson(Map<String, dynamic>.from(j['errand'] as Map))
+          : null,
       deliveredAt: j['delivered_at'] == null ? null : DateTime.tryParse(j['delivered_at'].toString())?.toLocal(),
     );
   }

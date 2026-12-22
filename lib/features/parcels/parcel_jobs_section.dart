@@ -35,7 +35,7 @@ class _ParcelTile extends StatelessWidget {
 
   String get _next {
     if (job.isInTransit) return 'Deliver to ${job.receiverName}';
-    return 'Pick up parcel';
+    return job.isErrand ? 'Buy the items' : 'Pick up parcel';
   }
 
   @override
@@ -65,7 +65,7 @@ class _ParcelTile extends StatelessWidget {
               Row(children: [
                 Text(job.number, style: const TextStyle(fontWeight: FontWeight.w800)),
                 const SizedBox(width: 8),
-                const Text('PARCEL', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: AppColors.violet)),
+                Text(job.isErrand ? 'ERRAND' : 'PARCEL', style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: AppColors.violet)),
               ]),
               const SizedBox(height: 2),
               Text(_next, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.primaryDark)),

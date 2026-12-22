@@ -114,11 +114,11 @@ class _ParcelOfferSheetState extends ConsumerState<ParcelOfferSheet> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                 decoration: BoxDecoration(color: AppColors.violet.withOpacity(0.14), borderRadius: BorderRadius.circular(20)),
-                child: const Row(mainAxisSize: MainAxisSize.min, children: [
-                  Icon(Icons.inventory_2_rounded, size: 15, color: AppColors.violet),
-                  SizedBox(width: 6),
-                  Text('PARCEL DELIVERY',
-                      style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: AppColors.violet, letterSpacing: 0.4)),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(p.isErrand ? Icons.shopping_basket_rounded : Icons.inventory_2_rounded, size: 15, color: AppColors.violet),
+                  const SizedBox(width: 6),
+                  Text(p.isErrand ? 'SHOP FOR ME' : 'PARCEL DELIVERY',
+                      style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: AppColors.violet, letterSpacing: 0.4)),
                 ]),
               ),
               const Spacer(),
@@ -151,11 +151,15 @@ class _ParcelOfferSheetState extends ConsumerState<ParcelOfferSheet> {
                   style: const TextStyle(fontWeight: FontWeight.w700)),
             ]),
             const SizedBox(height: 14),
-            _stop(AppColors.primary, false, 'PICKUP', p.pickupAddress),
+            _stop(AppColors.primary, false, p.isErrand ? 'SHOP' : 'PICKUP', p.pickupAddress),
             _stop(AppColors.error, true, 'DROP-OFF', p.dropoffAddress),
             const SizedBox(height: 6),
             Wrap(spacing: 8, runSpacing: 6, children: [
-              _chip(Icons.straighten_rounded, '${p.sizeLabel} parcel'),
+              if (p.isErrand)
+                _chip(Icons.account_balance_wallet_rounded, 'You pay up to KES ${p.errand!.budget.toStringAsFixed(0)} for items',
+                    color: AppColors.warning)
+              else
+                _chip(Icons.straighten_rounded, '${p.sizeLabel} parcel'),
               if (p.fragile) _chip(Icons.warning_amber_rounded, 'Fragile', color: AppColors.warning),
               if (p.amountDue > 0)
                 _chip(Icons.payments_rounded,
@@ -181,7 +185,7 @@ class _ParcelOfferSheetState extends ConsumerState<ParcelOfferSheet> {
                   style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52), backgroundColor: AppColors.primary),
                   child: _busy
                       ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white))
-                      : const Text('Accept parcel', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                      : Text(p.isErrand ? 'Accept errand' : 'Accept parcel', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
                 ),
               ),
             ]),

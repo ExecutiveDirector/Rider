@@ -73,3 +73,8 @@ Build-time option: `--dart-define=SUPPORT_PHONE=+254...` enables "Call AquaGas s
 ## Growth endpoints
 - `GET /riders/incentives` → `{ data: { deliveries_today, tiers:[{target,bonus,reached}], next:{target,bonus,remaining}|null, bonus_earned_today } }`
 - `GET /riders/demand-zones?hours=3` → `{ data: { window_hours, zones:[{latitude,longitude,count,intensity,radius_m}] } }`
+
+## Shop for me errands
+
+Parcel jobs with `job_kind: "errand"` carry `errand {store, items, budget, item_cost, receipt_url}`.
+`POST /riders/parcels/:id/pickup` then requires `item_cost` (receipt total, at most `budget`); `proof_photo` is the receipt.

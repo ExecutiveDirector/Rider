@@ -46,9 +46,12 @@ class ParcelRepository {
       _one((await _api.post(_path(bare(id), 'progress'), data: {'step': step})).data);
 
   /// [cashCollected] is required when the sender pays cash at pickup.
-  /// [photoPath] is an optional photo of the parcel taken at pickup (sent as multipart).
-  Future<ParcelJob> pickup(String id, {double? cashCollected, String? photoPath}) async {
-    final fields = <String, dynamic>{if (cashCollected != null) 'cash_collected': cashCollected};
+  /// [photoPath] is an optional photo taken at pickup (the receipt for errands) (sent as multipart).
+  Future<ParcelJob> pickup(String id, {double? cashCollected, double? itemCost, String? photoPath}) async {
+    final fields = <String, dynamic>{
+      if (cashCollected != null) 'cash_collected': cashCollected,
+      if (itemCost != null) 'item_cost': itemCost, // errands: the receipt total
+    };
     final dynamic body = photoPath == null
         ? fields
         : FormData.fromMap({

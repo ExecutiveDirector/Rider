@@ -203,9 +203,9 @@ class ParcelNotifier extends StateNotifier<ParcelState> {
     }
   }
 
-  Future<String?> confirmPickup(String id, {double? cashCollected, String? photoPath}) async {
+  Future<String?> confirmPickup(String id, {double? cashCollected, double? itemCost, String? photoPath}) async {
     try {
-      _replace(await _repo.pickup(id, cashCollected: cashCollected, photoPath: photoPath));
+      _replace(await _repo.pickup(id, cashCollected: cashCollected, itemCost: itemCost, photoPath: photoPath));
       return null;
     } catch (e) {
       return dioErrorMessage(e);
