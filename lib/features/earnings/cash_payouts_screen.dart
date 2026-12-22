@@ -9,6 +9,7 @@ import '../../core/widgets/empty_state.dart';
 import '../../data/models/cash_models.dart';
 import '../../data/providers/cash_provider.dart';
 import '../../data/providers/earnings_provider.dart';
+import '../float/float_screen.dart';
 
 String _kes(double v) => 'KES ${NumberFormat('#,##0').format(v)}';
 
@@ -143,6 +144,8 @@ class _CashPayoutsScreenState extends ConsumerState<CashPayoutsScreen>
                 onAction: () => _tabs.animateTo(1),
               ),
             ],
+            const SizedBox(height: 12),
+            const FloatEntryCard(),
             const SizedBox(height: 20),
             const _HowItWorks(),
             const SizedBox(height: 24),
