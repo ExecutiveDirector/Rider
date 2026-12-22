@@ -90,7 +90,19 @@ class _ParcelJobScreenState extends ConsumerState<ParcelJobScreen> {
     }
   }
 
+  Future<void> _confirmShopping(ParcelJob j) async {
+    final cost = await showDialog<double>(
+      context: context,
+      builder: (_) => _ItemCostDialog(budget: j.errand!.budget),
+    );
+    if (cost == null || !mounted) return;
+    final photo = await _askForPhoto('Photo of the receipt', 'Take a clear photo of the receipt. It is your proof of what you paid.');
+    final ok = await _run(() => _n.confirmPickup(j.id, itemCost: cost, photoPath: photo));
+    if (ok) _toast('Shopping recorded. Head to the customer.');
+  }
+
   Future<void> _confirmPickup(ParcelJob j) async {
+    if (j.isErrand) return _confirmShopping(j);
     double? cash;
     if (j.cashAtPickup) {
       cash = await _confirmCash(j.amountDue, 'the sender');
@@ -188,12 +200,12 @@ class _ParcelJobScreenState extends ConsumerState<ParcelJobScreen> {
   Future<void> _fail(ParcelJob j) async {
     final res = await showDialog<(String, String)>(
       context: context,
-      builder: (_) => const _FailDialog(),
+      builder: (_) => _FailDialog(errand: j.isErrand),
     );
     if (res == null) return;
     final ok = await _run(() => _n.fail(j.id, reasonCode: res.$1, note: res.$2));
     if (ok && mounted) {
-      _toast('Recorded. Please return the parcel to the sender.');
+      _toast(j.isErrand ? 'Recorded. Contact support about the items you bought.' : 'Recorded. Please return the parcel to the sender.');
       Navigator.of(context).pop();
     }
   }
@@ -246,16 +258,17 @@ class _ParcelJobScreenState extends ConsumerState<ParcelJobScreen> {
     if (j.isAccepted) {
       switch (j.progress) {
         case 'arrived_pickup':
+          if (j.isErrand) return 'Enter receipt total';
           return j.cashAtPickup ? 'Collect KES ${j.amountDue.toStringAsFixed(0)} & confirm pickup' : 'Confirm pickup';
         case 'en_route_pickup':
-          return "I've arrived at pickup";
+          return j.isErrand ? "I've arrived at the shop" : "I've arrived at pickup";
         default:
-          return "I'm on my way to pickup";
+          return j.isErrand ? "I'm on my way to shop" : "I'm on my way to pickup";
       }
     }
     switch (j.progress) {
       case 'arrived_dropoff':
-        return 'Hand over parcel';
+        return j.isErrand ? 'Hand over shopping' : 'Hand over parcel';
       case 'en_route_dropoff':
         return "I've arrived at drop-off";
       default:
@@ -265,7 +278,8 @@ class _ParcelJobScreenState extends ConsumerState<ParcelJobScreen> {
 
   Widget _body(ParcelJob j) {
     final toPickup = j.isAccepted;
-    final targetLat = toPickup ? j.pickupLat : j.dropoffLat;
+    final noShopYet = toPickup && j.isErrand && j.errand!.store == null;
+    final targetLat = noShopYet ? null : (toPickup ? j.pickupLat : j.dropoffLat);
     final targetLng = toPickup ? j.pickupLng : j.dropoffLng;
     final contactName = toPickup ? j.pickupContactName : j.receiverName;
     final contactPhone = toPickup ? j.pickupContactPhone : j.receiverPhone;
@@ -277,7 +291,7 @@ class _ParcelJobScreenState extends ConsumerState<ParcelJobScreen> {
             Row(children: [
               Icon(toPickup ? Icons.store_mall_directory_rounded : Icons.flag_rounded, color: AppColors.violet),
               const SizedBox(width: 8),
-              Text(toPickup ? 'Go to pickup' : 'Deliver to receiver',
+              Text(toPickup ? (j.isErrand ? 'Go to the shop' : 'Go to pickup') : (j.isErrand ? 'Deliver to customer' : 'Deliver to receiver'),
                   style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
               const Spacer(),
               if (j.earning != null)
@@ -294,7 +308,7 @@ class _ParcelJobScreenState extends ConsumerState<ParcelJobScreen> {
               ),
             if (contactName != null && contactName.isNotEmpty) ...[
               const SizedBox(height: 8),
-              Text('${toPickup ? 'Sender' : 'Receiver'}: $contactName',
+              Text('${toPickup ? (j.isErrand ? 'Shop' : 'Sender') : (j.isErrand ? 'Customer' : 'Receiver')}: $contactName',
                   style: const TextStyle(color: AppColors.textSecondary, fontWeight: FontWeight.w600)),
             ],
             const SizedBox(height: 12),
@@ -317,14 +331,15 @@ class _ParcelJobScreenState extends ConsumerState<ParcelJobScreen> {
                       if (!await launchPhoneCall(contactPhone) && mounted) _toast('Could not open the dialler', error: true);
                     },
                     icon: const Icon(Icons.call_rounded, size: 18),
-                    label: const Text('Call'),
+                    label: Text(toPickup && j.isErrand ? 'Call customer' : 'Call'),
                   ),
                 ),
             ]),
           ])),
           if (j.amountDue > 0) _cashBanner(j),
+          if (j.isErrand) _shoppingCard(j.errand!),
           _card(Column(children: [
-            _line('Parcel', '${j.description}${j.fragile ? '  (fragile)' : ''}'),
+            if (!j.isErrand) _line('Parcel', '${j.description}${j.fragile ? '  (fragile)' : ''}'),
             _line('Size', j.sizeLabel),
             _line('Distance', '${j.distanceKm.toStringAsFixed(1)} km'),
             _line('From', j.pickupAddress),
@@ -336,7 +351,7 @@ class _ParcelJobScreenState extends ConsumerState<ParcelJobScreen> {
             child: TextButton(
               onPressed: _busy ? null : (j.isAccepted ? () => _release(j) : () => _fail(j)),
               style: TextButton.styleFrom(foregroundColor: AppColors.error),
-              child: Text(j.isAccepted ? "I can't do this job" : "I couldn't deliver this parcel"),
+              child: Text(j.isAccepted ? "I can't do this job" : (j.isErrand ? "I couldn't deliver this shopping" : "I couldn't deliver this parcel")),
             ),
           ),
         ]),
@@ -356,6 +371,23 @@ class _ParcelJobScreenState extends ConsumerState<ParcelJobScreen> {
       ),
     ]);
   }
+
+  Widget _shoppingCard(ErrandInfo e) => _card(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text('Shopping list', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+        const SizedBox(height: 8),
+        for (final i in e.items)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 2),
+            child: Text(i.label, style: const TextStyle(fontWeight: FontWeight.w600)),
+          ),
+        const Divider(),
+        Text(
+          e.itemCost == null
+              ? 'Spend no more than KES ${e.budget.toStringAsFixed(0)}. You pay the shop and are paid back after delivery.'
+              : 'You paid KES ${e.itemCost!.toStringAsFixed(0)}. It is added to your earnings after delivery.',
+          style: const TextStyle(color: AppColors.textSecondary, fontSize: 12.5),
+        ),
+      ]));
 
   Widget _cashBanner(ParcelJob j) {
     final when = j.cashCollectAt == 'pickup' ? 'from the sender at pickup' : 'from the receiver at drop-off';
@@ -449,7 +481,7 @@ class _HandOverSheetState extends State<_HandOverSheet> {
         child: SafeArea(
           top: false,
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('Hand over the parcel', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+            Text(widget.job.isErrand ? 'Hand over the shopping' : 'Hand over the parcel', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
             const SizedBox(height: 4),
             Text('Ask ${widget.job.receiverName} for the 4-digit delivery code from their app or SMS.',
                 style: const TextStyle(color: AppColors.textSecondary)),
@@ -478,7 +510,7 @@ class _HandOverSheetState extends State<_HandOverSheet> {
             OutlinedButton.icon(
               onPressed: _snap,
               icon: Icon(_photoPath == null ? Icons.photo_camera_outlined : Icons.check_circle, size: 18),
-              label: Text(_photoPath == null ? 'Add a photo of the parcel (optional)' : 'Photo added - tap to retake'),
+              label: Text(_photoPath == null ? 'Add a photo at hand-over (optional)' : 'Photo added - tap to retake'),
             ),
             if (_photoPath != null)
               Padding(
@@ -502,7 +534,8 @@ class _HandOverSheetState extends State<_HandOverSheet> {
 }
 
 class _FailDialog extends StatefulWidget {
-  const _FailDialog();
+  final bool errand;
+  const _FailDialog({required this.errand});
 
   @override
   State<_FailDialog> createState() => _FailDialogState();
@@ -541,7 +574,8 @@ class _FailDialogState extends State<_FailDialog> {
             onChanged: (_) => setState(() {}),
             decoration: InputDecoration(hintText: needNote ? 'Note (required)' : 'Note (optional)'),
           ),
-          const Text('Return the parcel to the sender after reporting.', style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+          Text(widget.errand ? 'Keep the receipt and contact support to be paid back.' : 'Return the parcel to the sender after reporting.',
+              style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
         ]),
       ),
       actions: [
@@ -549,6 +583,54 @@ class _FailDialogState extends State<_FailDialog> {
         FilledButton(
           onPressed: ok ? () => Navigator.pop(context, (_code!, _note.text.trim())) : null,
           child: const Text('Report'),
+        ),
+      ],
+    );
+  }
+}
+
+/// Receipt total for an errand. Returns null if the rider backs out.
+class _ItemCostDialog extends StatefulWidget {
+  final double budget;
+  const _ItemCostDialog({required this.budget});
+
+  @override
+  State<_ItemCostDialog> createState() => _ItemCostDialogState();
+}
+
+class _ItemCostDialogState extends State<_ItemCostDialog> {
+  final _ctrl = TextEditingController();
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cost = double.tryParse(_ctrl.text);
+    final over = cost != null && cost > widget.budget;
+    return AlertDialog(
+      title: const Text('Receipt total'),
+      content: TextField(
+        controller: _ctrl,
+        autofocus: true,
+        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))],
+        onChanged: (_) => setState(() {}),
+        decoration: InputDecoration(
+          prefixText: 'KES ',
+          helperText: 'Budget: KES ${widget.budget.toStringAsFixed(0)}',
+          errorText: over ? 'Over budget. Call the customer or remove something.' : null,
+          errorMaxLines: 2,
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Back')),
+        FilledButton(
+          onPressed: cost != null && cost > 0 && !over ? () => Navigator.pop(context, cost) : null,
+          child: const Text('Confirm'),
         ),
       ],
     );
