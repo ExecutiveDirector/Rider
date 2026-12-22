@@ -24,6 +24,7 @@ import '../../features/profile/screens/vehicle_info_screen.dart';
 import '../../features/profile/screens/performance_screen.dart';
 import '../../features/profile/screens/rider_documents_screen.dart';
 import '../../features/profile/screens/change_password_screen.dart';
+import '../../features/float/float_screen.dart';
 
 class AppRoutes {
   AppRoutes._();
@@ -43,6 +44,7 @@ class AppRoutes {
   static const String keepAlive = '/settings/keep-alive';
   static const String earnings = '/earnings';
   static const String cashPayouts = '/earnings/cash';
+  static const String riderFloat = '/earnings/float';
   static const String profile = '/profile';
   static const String notifications = '/notifications';
   static const String settings = '/settings';
@@ -64,6 +66,7 @@ class AppRoutes {
         completedOrders: (_) => const CompletedOrdersScreen(),
         earnings: (_) => const EarningsScreen(),
         cashPayouts: (_) => const CashPayoutsScreen(),
+        riderFloat: (_) => const FloatScreen(),
         profile: (_) => const ProfileScreen(),
         notifications: (_) => const NotificationsScreen(),
         settings: (_) => const SettingsScreen(),
