@@ -1,6 +1,7 @@
 // lib/features/orders/active_orders_screen.dart
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/constants/app_colors.dart';
@@ -9,6 +10,8 @@ import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/status_pill.dart';
 import '../../data/models/order_model.dart';
 import '../../data/providers/order_provider.dart';
+import '../../data/providers/parcel_provider.dart';
+import '../parcels/parcel_jobs_section.dart';
 
 class ActiveOrdersScreen extends ConsumerStatefulWidget {
   const ActiveOrdersScreen({super.key});
@@ -31,23 +34,30 @@ class _ActiveOrdersScreenState extends ConsumerState<ActiveOrdersScreen> {
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(orderProvider);
+    final parcelCount = ref.watch(parcelProvider.select((s) => s.active.length));
 
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
         elevation: 0,
-        title: Text('Active Orders (${state.activeOrders.length})'),
+        title: Text('Active jobs (${state.activeOrders.length + parcelCount})'),
         centerTitle: false,
+        backgroundColor: AppColors.primaryDeep,
+        foregroundColor: Colors.white,
+        systemOverlayStyle: SystemUiOverlayStyle.light,
       ),
       body: RefreshIndicator(
         color: AppColors.primary,
-        onRefresh: _loadOrders,
-        child: _buildBody(state),
+        onRefresh: () async {
+          await _loadOrders();
+          await ref.read(parcelProvider.notifier).fetchActive();
+        },
+        child: _buildBody(state, parcelCount),
       ),
     );
   }
 
-  Widget _buildBody(OrderState state) {
+  Widget _buildBody(OrderState state, int parcelCount) {
     if (state.isLoading && state.activeOrders.isEmpty) {
       return const Center(
         child: CircularProgressIndicator(color: AppColors.primary),
@@ -70,6 +80,11 @@ class _ActiveOrdersScreenState extends ConsumerState<ActiveOrdersScreen> {
       );
     }
 
+    if (state.activeOrders.isEmpty && parcelCount > 0) {
+      // Only parcel jobs are running: show them instead of an empty state.
+      return ListView(padding: const EdgeInsets.all(16), children: const [ParcelJobsSection()]);
+    }
+
     if (state.activeOrders.isEmpty) {
       return ListView(
         padding: const EdgeInsets.only(top: 70),
@@ -85,9 +100,11 @@ class _ActiveOrdersScreenState extends ConsumerState<ActiveOrdersScreen> {
 
     return ListView.builder(
       padding: const EdgeInsets.all(16),
-      itemCount: state.activeOrders.length,
+      itemCount: state.activeOrders.length + 1,
       itemBuilder: (_, index) {
-        final order = state.activeOrders[index];
+        // Parcel jobs first (the widget hides itself when there are none).
+        if (index == 0) return const ParcelJobsSection();
+        final order = state.activeOrders[index - 1];
         return OrderCard(
           key: ValueKey(order.id),
           order: order,

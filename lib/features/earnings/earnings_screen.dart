@@ -1,5 +1,6 @@
 // lib/features/earnings/earnings_screen.dart
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fl_chart/fl_chart.dart';
 import '../../core/config/routes.dart';
@@ -65,7 +66,12 @@ class _EarningsScreenState extends ConsumerState<EarningsScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(title: const Text('Earnings')),
+      appBar: AppBar(
+        title: const Text('Earnings'),
+        backgroundColor: AppColors.primaryDeep,
+        foregroundColor: Colors.white,
+        systemOverlayStyle: SystemUiOverlayStyle.light,
+      ),
       body: RefreshIndicator(
         color: AppColors.primary,
         onRefresh: () async {
@@ -79,18 +85,15 @@ class _EarningsScreenState extends ConsumerState<EarningsScreen> {
             // Summary banner
             SliverToBoxAdapter(
               child: Container(
-                margin: const EdgeInsets.all(20),
-                padding: const EdgeInsets.all(24),
-                decoration: BoxDecoration(
-                  gradient: AppColors.heroGradient,
-                  borderRadius: BorderRadius.circular(20),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppColors.primary.withOpacity(0.3),
-                      blurRadius: 24,
-                      offset: const Offset(0, 12),
-                    ),
-                  ],
+                // Same dark, rounded-bottom header as the home screen.
+                padding: const EdgeInsets.fromLTRB(24, 8, 24, 28),
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [AppColors.primaryDeep, Color(0xFF065F46), Color(0xFF0B7A5A)],
+                  ),
+                  borderRadius: BorderRadius.vertical(bottom: Radius.circular(34)),
                 ),
                 child: Stack(
                   children: [
