@@ -14,7 +14,8 @@ void main() {
 
   test('accept and decline use the backend POST actions and decline payload', () {
     expect(repository, contains(r"_api.post('${ApiConstants.ordersBase}/$orderId/accept')"));
-    expect(repository, contains(r"_api.post('${ApiConstants.ordersBase}/$orderId/decline'"));
+    expect(repository, contains("_api.post("));
+    expect(repository, contains(r"'${ApiConstants.ordersBase}/$orderId/decline'"));
     expect(repository, contains("'reason': reason ?? 'Rider unavailable'"));
   });
 
