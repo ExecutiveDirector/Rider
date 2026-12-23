@@ -13,20 +13,20 @@ void main() {
   });
 
   test('accept and decline use the backend POST actions and decline payload', () {
-    expect(repository, contains("_api.post('${ApiConstants.ordersBase}/$orderId/accept')"));
-    expect(repository, contains("_api.post('${ApiConstants.ordersBase}/$orderId/decline'"));
+    expect(repository, contains(r"_api.post('${ApiConstants.ordersBase}/$orderId/accept')"));
+    expect(repository, contains(r"_api.post('${ApiConstants.ordersBase}/$orderId/decline'"));
     expect(repository, contains("'reason': reason ?? 'Rider unavailable'"));
   });
 
   test('pickup, delivery and COD actions use their expected HTTP methods', () {
-    expect(repository, contains("_api.post('${ApiConstants.ordersBase}/$orderId/pickup')"));
-    expect(repository, contains("_api.patch('${ApiConstants.ordersBase}/$orderId/deliver')"));
-    expect(repository, contains("_api.post('${ApiConstants.ordersBase}/$orderId/request-mpesa')"));
-    expect(repository, contains("_api.get('${ApiConstants.ordersBase}/$orderId/cod-payment')"));
+    expect(repository, contains(r"_api.post('${ApiConstants.ordersBase}/$orderId/pickup')"));
+    expect(repository, contains(r"_api.patch('${ApiConstants.ordersBase}/$orderId/deliver')"));
+    expect(repository, contains(r"_api.post('${ApiConstants.ordersBase}/$orderId/request-mpesa')"));
+    expect(repository, contains(r"_api.get('${ApiConstants.ordersBase}/$orderId/cod-payment')"));
   });
 
   test('proof delivery retains multipart upload and the delivery endpoint', () {
-    expect(repository, contains("final path = '${ApiConstants.ordersBase}/$orderId/deliver';"));
+    expect(repository, contains(r"final path = '${ApiConstants.ordersBase}/$orderId/deliver';"));
     expect(repository, contains("MultipartFile.fromFile("));
     expect(repository, contains("_api.patch(path, data: body)"));
   });
