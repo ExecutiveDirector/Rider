@@ -64,6 +64,11 @@ class _ParcelJobScreenState extends ConsumerState<ParcelJobScreen> {
 
   // ── actions ───────────────────────────────────────────────────────────────
   Future<void> _primary(ParcelJob j) async {
+    if (_mustCollectEmpty(j)) {
+      final ok = await _run(() => _n.sendProgress(j.id, 'collected_empty'));
+      if (ok) _toast('Empty cylinder collected. Now head to the shop.');
+      return;
+    }
     if (j.isAccepted) {
       switch (j.progress) {
         case 'arrived_pickup':
@@ -89,6 +94,10 @@ class _ParcelJobScreenState extends ConsumerState<ParcelJobScreen> {
       }
     }
   }
+
+  /// Gas refill errands start at the customer: take their empty cylinder, then go to the shop.
+  bool _mustCollectEmpty(ParcelJob j) =>
+      j.isAccepted && j.isErrand && j.errand!.needsEmpty && !j.errand!.emptyCollected;
 
   Future<void> _confirmShopping(ParcelJob j) async {
     final cost = await showDialog<double>(
@@ -255,6 +264,7 @@ class _ParcelJobScreenState extends ConsumerState<ParcelJobScreen> {
   }
 
   String _primaryLabel(ParcelJob j) {
+    if (_mustCollectEmpty(j)) return 'I have the empty cylinder';
     if (j.isAccepted) {
       switch (j.progress) {
         case 'arrived_pickup':
@@ -277,7 +287,8 @@ class _ParcelJobScreenState extends ConsumerState<ParcelJobScreen> {
   }
 
   Widget _body(ParcelJob j) {
-    final toPickup = j.isAccepted;
+    final collectEmpty = _mustCollectEmpty(j);
+    final toPickup = j.isAccepted && !collectEmpty;
     final noShopYet = toPickup && j.isErrand && j.errand!.store == null;
     final targetLat = noShopYet ? null : (toPickup ? j.pickupLat : j.dropoffLat);
     final targetLng = toPickup ? j.pickupLng : j.dropoffLng;
@@ -291,7 +302,7 @@ class _ParcelJobScreenState extends ConsumerState<ParcelJobScreen> {
             Row(children: [
               Icon(toPickup ? Icons.store_mall_directory_rounded : Icons.flag_rounded, color: AppColors.violet),
               const SizedBox(width: 8),
-              Text(toPickup ? (j.isErrand ? 'Go to the shop' : 'Go to pickup') : (j.isErrand ? 'Deliver to customer' : 'Deliver to receiver'),
+              Text(collectEmpty ? 'Collect the empty cylinder' : toPickup ? (j.isErrand ? 'Go to the shop' : 'Go to pickup') : (j.isErrand ? 'Deliver to customer' : 'Deliver to receiver'),
                   style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
               const Spacer(),
               if (j.earning != null)
