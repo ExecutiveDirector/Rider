@@ -21,8 +21,18 @@ class ErrandInfo {
   final List<ErrandItem> items;
   final double budget;
   final double? itemCost;
+  /// Gas refill: the rider must take the customer's empty cylinder first.
+  final bool needsEmpty;
+  final bool emptyCollected;
 
-  const ErrandInfo({this.store, required this.items, required this.budget, this.itemCost});
+  const ErrandInfo({
+    this.store,
+    required this.items,
+    required this.budget,
+    this.itemCost,
+    this.needsEmpty = false,
+    this.emptyCollected = false,
+  });
 
   factory ErrandInfo.fromJson(Map<String, dynamic> j) => ErrandInfo(
         store: j['store']?.toString(),
@@ -37,6 +47,8 @@ class ErrandInfo {
         ],
         budget: asDoubleOr(j['budget']),
         itemCost: asDouble(j['item_cost']),
+        needsEmpty: j['needs_empty'] == true,
+        emptyCollected: j['empty_collected_at'] != null,
       );
 }
 
