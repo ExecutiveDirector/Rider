@@ -21,7 +21,7 @@ class ApiConstants {
   static const String forgotPassword = '/auth/forgot-password';
   static const String resetPassword = '/auth/reset-password';
 
-  // Orders — all actions are PATCH /riders/orders/:id/<verb>
+  // Orders — action methods vary by operation (POST accept/decline/pickup; PATCH deliver)
   static const String activeOrders = '/riders/orders/active';
   static const String completedOrders = '/riders/orders/completed';
   static const String ordersBase = '/riders/orders'; // + /:id[/verb]
